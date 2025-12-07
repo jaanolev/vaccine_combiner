@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vaccine Scheduler - Interactive Educational Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr 300px;
+            gap: 20px;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .panel h2 {
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+            font-size: 1.3rem;
+        }
+
+        /* Vaccine List Styles */
+        .vaccine-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .vaccine-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8eb 100%);
+            border-radius: 12px;
+            padding: 12px 15px;
+            cursor: grab;
+            transition: all 0.3s ease;
+            border-left: 4px solid #667eea;
+            position: relative;
+        }
+
+        .vaccine-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .vaccine-card.dragging {
+            opacity: 0.5;
+            cursor: grabbing;
+        }
+
+        .vaccine-card.essential {
+            border-left-color: #27ae60;
+        }
+
+        .vaccine-card.recommended {
+            border-left-color: #f39c12;
+        }
+
+        .vaccine-card.optional {
+            border-left-color: #e74c3c;
+        }
+
+        .vaccine-card h3 {
+            font-size: 0.95rem;
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .vaccine-card .vaccine-info {
+            font-size: 0.75rem;
+            color: #666;
+        }
+
+        .vaccine-card .category-badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            font-size: 0.65rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .vaccine-card.essential .category-badge {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .vaccine-card.recommended .category-badge {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .vaccine-card.optional .category-badge {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        /* Baby Panel Styles */
+        .baby-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .baby-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin: 20px 0;
+        }
+
+        .baby-svg {
+            width: 100%;
+            height: auto;
+        }
+
+        .baby-image {
+            width: 100%;
+            height: 300px;
+            background: linear-gradient(180deg, #ffe4c4 0%, #ffd4a3 100%);
+            border-radius: 50% 50% 45% 45%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .baby-face {
+            position: relative;
+            width: 80%;
+            height: 80%;
+        }
+
+        .baby-eyes {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-top: 60px;
+        }
+
+        .eye {
+            width: 30px;
+            height: 30px;
+            background: white;
+            border-radius: 50%;
+            position: relative;
+        }
+
+        .eye::after {
+            content: '';
+            position: absolute;
+            width: 15px;
+            height: 15px;
+            background: #333;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .baby-mouth {
+            width: 40px;
+            height: 20px;
+            border-radius: 0 0 20px 20px;
+            background: #ff9999;
+            margin: 30px auto 0;
+            transition: all 0.5s ease;
+        }
+
+        .baby-cheeks {
+            display: flex;
+            justify-content: space-between;
+            position: absolute;
+            width: 100%;
+            top: 45%;
+        }
+
+        .cheek {
+            width: 35px;
+            height: 25px;
+            background: rgba(255, 150, 150, 0.5);
+            border-radius: 50%;
+            transition: all 0.5s ease;
+        }
+
+        /* Vaccine Slots */
+        .vaccine-slots {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        .vaccine-slot {
+            aspect-ratio: 1;
+            background: linear-gradient(135deg, #f0f0f0 0%, #e0e0e0 100%);
+            border: 3px dashed #ccc;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            position: relative;
+            min-height: 80px;
+        }
+
+        .vaccine-slot.drag-over {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+            transform: scale(1.05);
+        }
+
+        .vaccine-slot.filled {
+            border-style: solid;
+            border-color: #667eea;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .vaccine-slot .slot-label {
+            font-size: 0.7rem;
+            color: #999;
+            text-align: center;
+        }
+
+        .vaccine-slot.filled .slot-label {
+            color: white;
+            font-weight: bold;
+        }
+
+        .vaccine-slot .remove-btn {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            width: 22px;
+            height: 22px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 14px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .vaccine-slot.filled .remove-btn {
+            display: flex;
+        }
+
+        .vaccine-slot .remove-btn:hover {
+            background: #c0392b;
+        }
+
+        /* Health Meter Panel */
+        .health-panel h2 {
+            text-align: center;
+        }
+
+        .health-meter-container {
+            margin: 20px 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8eb 100%);
+            border-radius: 15px;
+        }
+
+        .health-meter {
+            height: 250px;
+            width: 60px;
+            background: linear-gradient(to top,
+                #27ae60 0%,
+                #27ae60 30%,
+                #f1c40f 30%,
+                #f1c40f 60%,
+                #e74c3c 60%,
+                #e74c3c 100%);
+            border-radius: 30px;
+            margin: 0 auto;
+            position: relative;
+            border: 4px solid #333;
+            overflow: hidden;
+        }
+
+        .health-meter-fill {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            background: rgba(255,255,255,0.9);
+            transition: height 0.5s ease;
+            border-radius: 0 0 26px 26px;
+        }
+
+        .health-meter-indicator {
+            position: absolute;
+            right: -40px;
+            width: 30px;
+            height: 4px;
+            background: #333;
+            transition: bottom 0.5s ease;
+        }
+
+        .health-meter-indicator::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: -3px;
+            border: 5px solid transparent;
+            border-right-color: #333;
+        }
+
+        .health-labels {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: 250px;
+            margin-left: 80px;
+            position: absolute;
+            top: 0;
+            left: 50%;
+        }
+
+        .health-label {
+            font-size: 0.75rem;
+            font-weight: bold;
+            padding: 2px 8px;
+            border-radius: 5px;
+        }
+
+        .health-label.danger { color: #e74c3c; }
+        .health-label.warning { color: #f39c12; }
+        .health-label.healthy { color: #27ae60; }
+
+        .health-score {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .health-score .score {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #27ae60;
+            transition: color 0.5s ease;
+        }
+
+        .health-score .label {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .health-status {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            font-weight: bold;
+            transition: all 0.5s ease;
+        }
+
+        .health-status.excellent {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .health-status.good {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .health-status.caution {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .health-status.warning {
+            background: #ffe4c4;
+            color: #8a4500;
+        }
+
+        .health-status.danger {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        /* Stats */
+        .stats-container {
+            margin-top: 20px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 0.85rem;
+        }
+
+        .stat-row:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            color: #666;
+        }
+
+        .stat-value {
+            font-weight: bold;
+            color: #333;
+        }
+
+        /* Info Box */
+        .info-box {
+            background: linear-gradient(135deg, #e8f4fd 0%, #d4e8f7 100%);
+            border-radius: 12px;
+            padding: 15px;
+            margin-top: 15px;
+            border-left: 4px solid #3498db;
+        }
+
+        .info-box h4 {
+            color: #2980b9;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .info-box p {
+            font-size: 0.8rem;
+            color: #555;
+            line-height: 1.5;
+        }
+
+        /* Reset Button */
+        .reset-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 15px;
+        }
+
+        .reset-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        /* Legend */
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.75rem;
+            color: #666;
+        }
+
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+        }
+
+        .legend-color.essential { background: #27ae60; }
+        .legend-color.recommended { background: #f39c12; }
+        .legend-color.optional { background: #e74c3c; }
+
+        /* Warning Overlay */
+        .warning-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(231, 76, 60, 0.95);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            animation: pulse-bg 1s infinite;
+        }
+
+        .warning-overlay.active {
+            display: flex;
+        }
+
+        @keyframes pulse-bg {
+            0%, 100% { background: rgba(231, 76, 60, 0.95); }
+            50% { background: rgba(192, 57, 43, 0.95); }
+        }
+
+        .warning-content {
+            text-align: center;
+            color: white;
+            padding: 40px;
+        }
+
+        .warning-content h2 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+
+        .warning-content p {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            max-width: 500px;
+        }
+
+        .warning-content button {
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            background: white;
+            color: #e74c3c;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .health-panel {
+                grid-column: span 2;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .health-panel {
+                grid-column: span 1;
+            }
+
+            header h1 {
+                font-size: 1.8rem;
+            }
+        }
+
+        /* Tooltip */
+        .tooltip {
+            position: absolute;
+            background: #333;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            max-width: 250px;
+            z-index: 100;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .tooltip.visible {
+            opacity: 1;
+        }
+
+        .tooltip::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 4px solid transparent;
+            border-top-color: #333;
+        }
+
+        /* Animation for added vaccines */
+        @keyframes pop-in {
+            0% { transform: scale(0); }
+            70% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .vaccine-slot.just-added {
+            animation: pop-in 0.3s ease;
+        }
+
+        /* Baby health states */
+        .baby-image.stressed {
+            animation: shake 0.5s infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .baby-image.critical .baby-mouth {
+            border-radius: 20px 20px 0 0;
+            height: 15px;
+        }
+
+        .baby-image.critical .cheek {
+            background: rgba(100, 100, 100, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Vaccine Schedule Simulator</h1>
+            <p>Drag vaccines to the baby's schedule slots and observe how combining multiple vaccines affects health</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Vaccine List Panel -->
+            <div class="panel">
+                <h2>Available Vaccines</h2>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color essential"></div>
+                        <span>Essential</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color recommended"></div>
+                        <span>Recommended</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color optional"></div>
+                        <span>Optional</span>
+                    </div>
+                </div>
+                <div class="vaccine-list" id="vaccineList">
+                    <!-- Vaccines will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Baby Panel -->
+            <div class="panel baby-panel">
+                <h2>Baby's Vaccine Schedule</h2>
+                <div class="baby-container">
+                    <div class="baby-image" id="babyImage">
+                        <div class="baby-face">
+                            <div class="baby-eyes">
+                                <div class="eye"></div>
+                                <div class="eye"></div>
+                            </div>
+                            <div class="baby-cheeks">
+                                <div class="cheek"></div>
+                                <div class="cheek"></div>
+                            </div>
+                            <div class="baby-mouth" id="babyMouth"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <p style="text-align: center; color: #666; margin-bottom: 15px; font-size: 0.9rem;">
+                    Drag vaccines here to add them to the schedule
+                </p>
+
+                <div class="vaccine-slots" id="vaccineSlots">
+                    <!-- Slots will be populated by JavaScript -->
+                </div>
+
+                <div class="info-box">
+                    <h4>Educational Note</h4>
+                    <p>This simulator demonstrates how the cumulative load of multiple vaccines given simultaneously can impact a baby's developing immune system. While individual vaccines are tested for safety, the combined effect of many vaccines at once is an important consideration.</p>
+                </div>
+            </div>
+
+            <!-- Health Meter Panel -->
+            <div class="panel health-panel">
+                <h2>Health Impact Meter</h2>
+
+                <div class="health-meter-container">
+                    <div style="position: relative; display: flex; justify-content: center;">
+                        <div class="health-meter">
+                            <div class="health-meter-fill" id="healthMeterFill"></div>
+                            <div class="health-meter-indicator" id="healthIndicator"></div>
+                        </div>
+                        <div class="health-labels">
+                            <span class="health-label danger">DANGER</span>
+                            <span class="health-label warning">CAUTION</span>
+                            <span class="health-label healthy">HEALTHY</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="health-score">
+                    <div class="score" id="healthScore">100</div>
+                    <div class="label">Health Score</div>
+                </div>
+
+                <div class="health-status excellent" id="healthStatus">
+                    Excellent - No vaccines scheduled
+                </div>
+
+                <div class="stats-container">
+                    <div class="stat-row">
+                        <span class="stat-label">Vaccines Added:</span>
+                        <span class="stat-value" id="vaccineCount">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Immune Load:</span>
+                        <span class="stat-value" id="immuneLoad">0%</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Risk Level:</span>
+                        <span class="stat-value" id="riskLevel">None</span>
+                    </div>
+                </div>
+
+                <button class="reset-btn" onclick="resetSchedule()">
+                    Reset Schedule
+                </button>
+
+                <div class="info-box" style="margin-top: 20px;">
+                    <h4>How It Works</h4>
+                    <p>Each vaccine adds to the immune system load. Essential vaccines (green) have minimal impact. Adding too many vaccines simultaneously increases stress on the developing immune system.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Warning Overlay -->
+    <div class="warning-overlay" id="warningOverlay">
+        <div class="warning-content">
+            <h2>⚠️ DANGER ZONE ⚠️</h2>
+            <p>You've added too many vaccines! The baby's immune system is severely overloaded. This demonstrates why careful scheduling and spacing of vaccines is important.</p>
+            <button onclick="closeWarning()">I Understand - Remove Some Vaccines</button>
+        </div>
+    </div>
+
+    <!-- Tooltip -->
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        // Vaccine data with categories and impact scores
+        const vaccines = [
+            { id: 1, name: "DTaP", fullName: "Diphtheria, Tetanus, Pertussis", category: "essential", impact: 8, info: "Protects against three serious bacterial diseases" },
+            { id: 2, name: "Polio (IPV)", fullName: "Inactivated Poliovirus", category: "essential", impact: 6, info: "Protects against poliomyelitis" },
+            { id: 3, name: "MMR", fullName: "Measles, Mumps, Rubella", category: "essential", impact: 10, info: "Combination vaccine for three viral diseases" },
+            { id: 4, name: "Hepatitis B", fullName: "Hepatitis B Virus", category: "essential", impact: 5, info: "Protects against liver infection" },
+            { id: 5, name: "Hib", fullName: "Haemophilus influenzae type b", category: "recommended", impact: 7, info: "Protects against bacterial meningitis" },
+            { id: 6, name: "PCV13", fullName: "Pneumococcal Conjugate", category: "recommended", impact: 9, info: "Protects against pneumococcal disease" },
+            { id: 7, name: "Rotavirus", fullName: "Rotavirus Gastroenteritis", category: "recommended", impact: 8, info: "Prevents severe diarrhea in infants" },
+            { id: 8, name: "Varicella", fullName: "Chickenpox", category: "recommended", impact: 7, info: "Prevents chickenpox infection" },
+            { id: 9, name: "Hepatitis A", fullName: "Hepatitis A Virus", category: "recommended", impact: 5, info: "Protects against liver infection" },
+            { id: 10, name: "Influenza", fullName: "Seasonal Flu", category: "optional", impact: 6, info: "Annual flu protection" },
+            { id: 11, name: "Meningococcal", fullName: "Meningococcal Disease", category: "optional", impact: 8, info: "Protects against bacterial meningitis" },
+            { id: 12, name: "HPV", fullName: "Human Papillomavirus", category: "optional", impact: 7, info: "Prevents HPV-related cancers" },
+            { id: 13, name: "COVID-19", fullName: "SARS-CoV-2", category: "optional", impact: 9, info: "Coronavirus protection" },
+            { id: 14, name: "RSV", fullName: "Respiratory Syncytial Virus", category: "optional", impact: 7, info: "Protects against respiratory infection" },
+            { id: 15, name: "Typhoid", fullName: "Typhoid Fever", category: "optional", impact: 6, info: "Travel vaccine for typhoid" },
+            { id: 16, name: "Yellow Fever", fullName: "Yellow Fever Virus", category: "optional", impact: 8, info: "Travel vaccine for yellow fever" }
+        ];
+
+        const MAX_SLOTS = 12;
+        let scheduledVaccines = [];
+        let warningShown = false;
+
+        // Initialize the application
+        function init() {
+            renderVaccineList();
+            renderVaccineSlots();
+            updateHealthMeter();
+        }
+
+        // Render the vaccine list
+        function renderVaccineList() {
+            const list = document.getElementById('vaccineList');
+            list.innerHTML = '';
+
+            vaccines.forEach(vaccine => {
+                const card = document.createElement('div');
+                card.className = `vaccine-card ${vaccine.category}`;
+                card.draggable = true;
+                card.dataset.id = vaccine.id;
+
+                card.innerHTML = `
+                    <span class="category-badge">${vaccine.category}</span>
+                    <h3>${vaccine.name}</h3>
+                    <div class="vaccine-info">${vaccine.fullName}</div>
+                `;
+
+                card.addEventListener('dragstart', handleDragStart);
+                card.addEventListener('dragend', handleDragEnd);
+                card.addEventListener('mouseenter', (e) => showTooltip(e, vaccine));
+                card.addEventListener('mouseleave', hideTooltip);
+
+                list.appendChild(card);
+            });
+        }
+
+        // Render vaccine slots
+        function renderVaccineSlots() {
+            const slotsContainer = document.getElementById('vaccineSlots');
+            slotsContainer.innerHTML = '';
+
+            for (let i = 0; i < MAX_SLOTS; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'vaccine-slot';
+                slot.dataset.index = i;
+
+                const scheduled = scheduledVaccines[i];
+                if (scheduled) {
+                    slot.classList.add('filled');
+                    slot.innerHTML = `
+                        <span class="slot-label">${scheduled.name}</span>
+                        <button class="remove-btn" onclick="removeVaccine(${i})">×</button>
+                    `;
+                } else {
+                    slot.innerHTML = `<span class="slot-label">Drop here</span>`;
+                }
+
+                slot.addEventListener('dragover', handleDragOver);
+                slot.addEventListener('dragleave', handleDragLeave);
+                slot.addEventListener('drop', handleDrop);
+
+                slotsContainer.appendChild(slot);
+            }
+        }
+
+        // Drag and drop handlers
+        function handleDragStart(e) {
+            e.target.classList.add('dragging');
+            e.dataTransfer.setData('text/plain', e.target.dataset.id);
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            if (!e.target.classList.contains('filled')) {
+                e.target.classList.add('drag-over');
+            }
+        }
+
+        function handleDragLeave(e) {
+            e.target.classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            e.target.classList.remove('drag-over');
+
+            const vaccineId = parseInt(e.dataTransfer.getData('text/plain'));
+            const slotIndex = parseInt(e.target.dataset.index);
+
+            // Check if slot is already filled
+            if (scheduledVaccines[slotIndex]) return;
+
+            // Check if vaccine is already scheduled
+            if (scheduledVaccines.some(v => v && v.id === vaccineId)) {
+                alert('This vaccine is already in the schedule!');
+                return;
+            }
+
+            const vaccine = vaccines.find(v => v.id === vaccineId);
+            scheduledVaccines[slotIndex] = vaccine;
+
+            // Add animation class
+            const slot = document.querySelector(`[data-index="${slotIndex}"]`);
+            slot.classList.add('just-added');
+            setTimeout(() => slot.classList.remove('just-added'), 300);
+
+            renderVaccineSlots();
+            updateHealthMeter();
+        }
+
+        // Remove vaccine from schedule
+        function removeVaccine(index) {
+            scheduledVaccines[index] = null;
+            renderVaccineSlots();
+            updateHealthMeter();
+            warningShown = false;
+        }
+
+        // Reset the entire schedule
+        function resetSchedule() {
+            scheduledVaccines = [];
+            warningShown = false;
+            renderVaccineSlots();
+            updateHealthMeter();
+            document.getElementById('warningOverlay').classList.remove('active');
+        }
+
+        // Update health meter based on scheduled vaccines
+        function updateHealthMeter() {
+            const activeVaccines = scheduledVaccines.filter(v => v !== null && v !== undefined);
+            const totalImpact = activeVaccines.reduce((sum, v) => sum + v.impact, 0);
+            const maxPossibleImpact = 120; // Approximate max if all high-impact vaccines added
+
+            // Calculate health score (100 = healthy, 0 = danger)
+            let healthScore = Math.max(0, 100 - (totalImpact * 1.5));
+
+            // Calculate immune load percentage
+            const immuneLoad = Math.min(100, Math.round((totalImpact / maxPossibleImpact) * 100));
+
+            // Update display elements
+            document.getElementById('healthScore').textContent = Math.round(healthScore);
+            document.getElementById('vaccineCount').textContent = activeVaccines.length;
+            document.getElementById('immuneLoad').textContent = immuneLoad + '%';
+
+            // Update health meter fill (inverse - more vaccines = less fill showing healthy area)
+            const meterFill = document.getElementById('healthMeterFill');
+            const fillHeight = Math.max(0, healthScore);
+            meterFill.style.height = fillHeight + '%';
+
+            // Update indicator position
+            const indicator = document.getElementById('healthIndicator');
+            indicator.style.bottom = fillHeight + '%';
+
+            // Update score color
+            const scoreElement = document.getElementById('healthScore');
+            if (healthScore >= 70) {
+                scoreElement.style.color = '#27ae60';
+            } else if (healthScore >= 40) {
+                scoreElement.style.color = '#f39c12';
+            } else {
+                scoreElement.style.color = '#e74c3c';
+            }
+
+            // Update status message and risk level
+            const statusElement = document.getElementById('healthStatus');
+            const riskElement = document.getElementById('riskLevel');
+            const babyImage = document.getElementById('babyImage');
+            const babyMouth = document.getElementById('babyMouth');
+
+            babyImage.classList.remove('stressed', 'critical');
+
+            if (activeVaccines.length === 0) {
+                statusElement.className = 'health-status excellent';
+                statusElement.textContent = 'Excellent - No vaccines scheduled';
+                riskElement.textContent = 'None';
+                babyMouth.style.borderRadius = '0 0 20px 20px';
+                babyMouth.style.height = '20px';
+            } else if (healthScore >= 80) {
+                statusElement.className = 'health-status excellent';
+                statusElement.textContent = 'Excellent - Minimal immune load';
+                riskElement.textContent = 'Very Low';
+                babyMouth.style.borderRadius = '0 0 20px 20px';
+                babyMouth.style.height = '20px';
+            } else if (healthScore >= 60) {
+                statusElement.className = 'health-status good';
+                statusElement.textContent = 'Good - Manageable vaccine load';
+                riskElement.textContent = 'Low';
+                babyMouth.style.borderRadius = '0 0 15px 15px';
+                babyMouth.style.height = '15px';
+            } else if (healthScore >= 40) {
+                statusElement.className = 'health-status caution';
+                statusElement.textContent = 'Caution - Consider spacing vaccines';
+                riskElement.textContent = 'Moderate';
+                babyMouth.style.borderRadius = '10px';
+                babyMouth.style.height = '8px';
+            } else if (healthScore >= 20) {
+                statusElement.className = 'health-status warning';
+                statusElement.textContent = 'Warning - High immune system stress';
+                riskElement.textContent = 'High';
+                babyImage.classList.add('stressed');
+                babyMouth.style.borderRadius = '15px 15px 0 0';
+                babyMouth.style.height = '12px';
+            } else {
+                statusElement.className = 'health-status danger';
+                statusElement.textContent = 'DANGER - Severe overload detected!';
+                riskElement.textContent = 'Critical';
+                babyImage.classList.add('stressed', 'critical');
+
+                // Show warning overlay
+                if (!warningShown && activeVaccines.length >= 6) {
+                    document.getElementById('warningOverlay').classList.add('active');
+                    warningShown = true;
+                }
+            }
+        }
+
+        // Close warning overlay
+        function closeWarning() {
+            document.getElementById('warningOverlay').classList.remove('active');
+        }
+
+        // Tooltip functions
+        function showTooltip(e, vaccine) {
+            const tooltip = document.getElementById('tooltip');
+            tooltip.innerHTML = `
+                <strong>${vaccine.name}</strong><br>
+                ${vaccine.fullName}<br><br>
+                ${vaccine.info}<br><br>
+                <em>Impact Score: ${vaccine.impact}/10</em>
+            `;
+
+            const rect = e.target.getBoundingClientRect();
+            tooltip.style.left = rect.left + (rect.width / 2) - 125 + 'px';
+            tooltip.style.top = rect.top - 10 + 'px';
+            tooltip.style.transform = 'translateY(-100%)';
+            tooltip.classList.add('visible');
+        }
+
+        function hideTooltip() {
+            document.getElementById('tooltip').classList.remove('visible');
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
